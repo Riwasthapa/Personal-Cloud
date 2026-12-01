@@ -143,3 +143,4 @@ Under active development.
 - File previews
 - Remote persistent storage
 - Production deployment
+- and maybe a tailscale independent architecture
