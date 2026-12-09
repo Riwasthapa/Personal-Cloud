@@ -1,0 +1,169 @@
+
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}Personal Cloud{% endblock %}</title>
+
+    <!-- Shared CSS -->
+    <link rel="stylesheet"
+          href="{% static 'dashboard/css/base.css' %}">
+
+    <!-- Page-specific CSS -->
+    {% block page_css %}{% endblock %}
+</head>
+
+<body>
+
+<div class="app-shell">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <!-- BRAND -->
+        <a href="{% url 'home' %}" class="brand">
+            <div class="brand-icon">☁</div>
+            <span>Personal<span class="brand-accent">Cloud</span></span>
+        </a>
+
+        <!-- WORKSPACE NAVIGATION -->
+        <div class="sidebar-section">
+            <p class="sidebar-heading">WORKSPACE</p>
+
+            <nav class="sidebar-nav">
+
+                <a href="{% url 'home' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
+                    <span class="nav-icon">▦</span>
+                    <span>My Files</span>
+                </a>
+
+                <a href="{% url 'folders' %}"
+                   class="nav-link {% if request.resolver_match.url_name == 'folders' or request.resolver_match.url_name == 'folder_detail' %}active{% endif %}">
+                    <span class="nav-icon">▱</span>
+                    <span>Folders</span>
+                </a>
+
+                <!-- Replace # with your existing upload URL -->
+                <a href="#"
+                   class="nav-link">
+                    <span class="nav-icon">↑</span>
+                    <span>Upload Files</span>
+                </a>
+
+            </nav>
+        </div>
+
+        <!-- STORAGE INFORMATION -->
+        <div class="storage-card">
+
+            <div class="storage-heading">
+                <span class="storage-icon">▤</span>
+                <span>Available storage</span>
+            </div>
+
+            <h2>{{ available_storage_bytes|filesizeformat|default:"—" }}</h2>
+
+            <div class="storage-progress">
+                <div class="storage-progress-fill"
+                     style="width: {{ storage_used_percent|default:0 }}%">
+                </div>
+            </div>
+
+            <p>{{ storage_used_percent|default:0 }}% used on this device</p>
+
+        </div>
+
+        <!-- ACCOUNT -->
+        <div class="account-section">
+
+            <p class="sidebar-heading">ACCOUNT</p>
+
+            <div class="account-profile">
+
+                <div class="avatar">
+                    {{ user.username|first|upper }}
+                </div>
+
+                <div class="account-info">
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <span>Personal account</span>
+                </div>
+
+            </div>
+
+            <a href="{% url 'logout' %}" class="sign-out">
+                ↪ Sign out
+            </a>
+
+        </div>
+
+    </aside>
+
+
+    <!-- MAIN APPLICATION AREA -->
+    <div class="main-wrapper">
+
+        <!-- TOP NAVBAR -->
+        <header class="top-navbar">
+
+            <div class="navbar-spacer"></div>
+
+            <div class="navbar-user">
+
+                <div class="avatar navbar-avatar">
+                    {{ user.username|first|upper }}
+                </div>
+
+                <div class="navbar-user-info">
+                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                    <span>{{ user.email }}</span>
+                </div>
+
+            </div>
+
+            <div class="navbar-divider"></div>
+
+            <a href="#" class="navbar-icon" title="About">
+                ?
+            </a>
+
+            <a href="#" class="navbar-icon" title="Settings">
+                ⚙
+            </a>
+
+        </header>
+
+
+        <!-- PAGE CONTENT -->
+        <main class="main-content">
+
+            {% block content %}
+            {% endblock %}
+
+        </main>
+
+
+        <!-- FOOTER -->
+        <footer class="app-footer">
+            <span>Personal Cloud</span>
+            <span>Your files. Your space. Your control.</span>
+        </footer>
+
+    </div>
+
+</div>
+
+
+<!-- Shared JavaScript -->
+<script src="{% static 'dashboard/js/base.js' %}"></script>
+
+<!-- Page-specific JavaScript -->
+{% block page_js %}{% endblock %}
+
+</body>
+</html>
