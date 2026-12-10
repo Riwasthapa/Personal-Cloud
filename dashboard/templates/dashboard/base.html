@@ -1,169 +1,110 @@
 
 {% load static %}
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>{% block title %}Personal Cloud{% endblock %}</title>
 
-    <!-- Shared CSS -->
-    <link rel="stylesheet"
-          href="{% static 'dashboard/css/base.css' %}">
-
-    <!-- Page-specific CSS -->
+    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}?v=7">
     {% block page_css %}{% endblock %}
 </head>
-
 <body>
-
-<div class="app-shell">
-
-    <!-- SIDEBAR -->
+<div class="app-layout">
     <aside class="sidebar">
-
-        <!-- BRAND -->
         <a href="{% url 'home' %}" class="brand">
             <div class="brand-icon">☁</div>
-            <span>Personal<span class="brand-accent">Cloud</span></span>
+            <span>Personal<span class="brand-highlight">Cloud</span></span>
         </a>
 
-        <!-- WORKSPACE NAVIGATION -->
-        <div class="sidebar-section">
-            <p class="sidebar-heading">WORKSPACE</p>
+        <div class="sidebar-label">WORKSPACE</div>
 
-            <nav class="sidebar-nav">
+        <nav class="sidebar-nav">
+            <a href="{% url 'home' %}" class="nav-link{% if request.resolver_match.url_name == 'home' %} active{% endif %}">
+                <span>▦</span> My Files
+            </a>
+            <a href="{% url 'folders' %}" class="nav-link{% if request.resolver_match.url_name == 'folders' %} active{% endif %}">
+                <span aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6.5h7l2 2H21v9.5H3z"/><path d="M3 8.5h18"/></svg></span> Folders
+            </a>
+            <a href="{% url 'upload_file' %}" class="nav-link{% if request.resolver_match.url_name == 'upload_file' %} active{% endif %}"{% if request.resolver_match.url_name == 'upload_file' %} aria-current="page"{% endif %}>
+                <span>↑</span> Upload Files
+            </a>
+        </nav>
 
-                <a href="{% url 'home' %}"
-                   class="nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}">
-                    <span class="nav-icon">▦</span>
-                    <span>My Files</span>
-                </a>
-
-                <a href="{% url 'folders' %}"
-                   class="nav-link {% if request.resolver_match.url_name == 'folders' or request.resolver_match.url_name == 'folder_detail' %}active{% endif %}">
-                    <span class="nav-icon">▱</span>
-                    <span>Folders</span>
-                </a>
-
-                <!-- Replace # with your existing upload URL -->
-                <a href="#"
-                   class="nav-link">
-                    <span class="nav-icon">↑</span>
-                    <span>Upload Files</span>
-                </a>
-
-            </nav>
-        </div>
-
-        <!-- STORAGE INFORMATION -->
-        <div class="storage-card">
-
-            <div class="storage-heading">
-                <span class="storage-icon">▤</span>
+        <section class="sidebar-storage" aria-label="Available storage">
+            <div class="sidebar-storage-heading">
+                <span class="sidebar-storage-icon" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none">
+                        <path d="M4 6.5h16v11H4z"/>
+                        <path d="M4 10h16M8 14.5h.01M11 14.5h.01"/>
+                    </svg>
+                </span>
                 <span>Available storage</span>
             </div>
-
-            <h2>{{ available_storage_bytes|filesizeformat|default:"—" }}</h2>
-
-            <div class="storage-progress">
-                <div class="storage-progress-fill"
-                     style="width: {{ storage_used_percent|default:0 }}%">
-                </div>
+            <strong class="sidebar-storage-value">
+                {{ available_storage_bytes|filesizeformat|default:"—" }}
+            </strong>
+            <div class="sidebar-storage-meter"
+                 role="progressbar"
+                 aria-label="Device storage used"
+                 aria-valuemin="0"
+                 aria-valuemax="100"
+                 aria-valuenow="{{ storage_used_percent|default:0 }}">
+                <span class="sidebar-storage-meter-fill"
+                      style="width: {{ storage_used_percent|default:0 }}%"></span>
             </div>
+            <span class="sidebar-storage-caption">{{ storage_used_percent|default:0 }}% used on this device</span>
+        </section>
 
-            <p>{{ storage_used_percent|default:0 }}% used on this device</p>
-
-        </div>
-
-        <!-- ACCOUNT -->
-        <div class="account-section">
-
-            <p class="sidebar-heading">ACCOUNT</p>
-
-            <div class="account-profile">
-
+        <div class="sidebar-bottom">
+            <div class="sidebar-label">ACCOUNT</div>
+            <div class="user-card">
                 <div class="avatar">
-                    {{ user.username|first|upper }}
+                    {{ request.user.first_name|first|upper|default:"U" }}
                 </div>
-
-                <div class="account-info">
-                    <strong>{{ user.get_full_name|default:user.username }}</strong>
+                <div class="user-info">
+                    <strong>{{ request.user.get_full_name|default:request.user.email }}</strong>
                     <span>Personal account</span>
                 </div>
-
             </div>
-
-            <a href="{% url 'logout' %}" class="sign-out">
-                ↪ Sign out
-            </a>
-
+            <form method="POST" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="logout-button">
+                    <span>↪</span> Sign out
+                </button>
+            </form>
         </div>
-
     </aside>
 
-
-    <!-- MAIN APPLICATION AREA -->
-    <div class="main-wrapper">
-
-        <!-- TOP NAVBAR -->
-        <header class="top-navbar">
-
-            <div class="navbar-spacer"></div>
-
-            <div class="navbar-user">
-
-                <div class="avatar navbar-avatar">
-                    {{ user.username|first|upper }}
+    <main class="main-content">
+        <header class="topbar">
+            <div class="topbar-right">
+                <div class="topbar-user">
+                    <div class="topbar-avatar" aria-hidden="true">
+                        {{ request.user.first_name|first|upper|default:"U" }}
+                    </div>
+                    <div class="topbar-user-info">
+                        <span class="topbar-user-name">
+                            {{ request.user.get_full_name|default:request.user.email }}
+                        </span>
+                        <span class="topbar-user-role">{{ request.user.email }}</span>
+                    </div>
                 </div>
 
-                <div class="navbar-user-info">
-                    <strong>{{ user.get_full_name|default:user.username }}</strong>
-                    <span>{{ user.email }}</span>
-                </div>
+                <div class="topbar-divider" aria-hidden="true"></div>
 
+                <div class="topbar-actions">
+                    <button class="topbar-action" type="button" aria-label="About Personal Cloud" title="About">?</button>
+                    <button class="topbar-action" type="button" aria-label="Settings" title="Settings">⚙</button>
+                </div>
             </div>
-
-            <div class="navbar-divider"></div>
-
-            <a href="#" class="navbar-icon" title="About">
-                ?
-            </a>
-
-            <a href="#" class="navbar-icon" title="Settings">
-                ⚙
-            </a>
-
         </header>
 
-
-        <!-- PAGE CONTENT -->
-        <main class="main-content">
-
-            {% block content %}
-            {% endblock %}
-
-        </main>
-
-
-        <!-- FOOTER -->
-        <footer class="app-footer">
-            <span>Personal Cloud</span>
-            <span>Your files. Your space. Your control.</span>
-        </footer>
-
-    </div>
-
+        {% block content %}{% endblock %}
+    </main>
 </div>
 
-
-<!-- Shared JavaScript -->
-<script src="{% static 'dashboard/js/base.js' %}"></script>
-
-<!-- Page-specific JavaScript -->
 {% block page_js %}{% endblock %}
-
 </body>
 </html>
