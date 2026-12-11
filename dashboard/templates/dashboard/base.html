@@ -7,7 +7,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Personal Cloud{% endblock %}</title>
 
-    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}?v=7">
+    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}?v=10">
     {% block page_css %}{% endblock %}
 </head>
 <body>
@@ -56,25 +56,6 @@
             </div>
             <span class="sidebar-storage-caption">{{ storage_used_percent|default:0 }}% used on this device</span>
         </section>
-
-        <div class="sidebar-bottom">
-            <div class="sidebar-label">ACCOUNT</div>
-            <div class="user-card">
-                <div class="avatar">
-                    {{ request.user.first_name|first|upper|default:"U" }}
-                </div>
-                <div class="user-info">
-                    <strong>{{ request.user.get_full_name|default:request.user.email }}</strong>
-                    <span>Personal account</span>
-                </div>
-            </div>
-            <form method="POST" action="{% url 'logout' %}">
-                {% csrf_token %}
-                <button type="submit" class="logout-button">
-                    <span>↪</span> Sign out
-                </button>
-            </form>
-        </div>
     </aside>
 
     <main class="main-content">
@@ -96,7 +77,7 @@
 
                 <div class="topbar-actions">
                     <button class="topbar-action" type="button" aria-label="About Personal Cloud" title="About">?</button>
-                    <button class="topbar-action" type="button" aria-label="Settings" title="Settings">⚙</button>
+                    <button class="topbar-action" id="settings-button" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
                 </div>
             </div>
         </header>
@@ -105,6 +86,44 @@
     </main>
 </div>
 
+<dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
+    <div class="settings-dialog-header">
+        <h2 id="settings-title">Settings</h2>
+        <button class="settings-close" id="settings-close" type="button" aria-label="Close settings">×</button>
+    </div>
+
+    <div class="settings-account">
+        <div class="settings-avatar">
+            {{ request.user.first_name|first|upper|default:"U" }}
+        </div>
+        <div class="settings-account-info">
+            <strong>{{ request.user.get_full_name|default:request.user.email }}</strong>
+            <span>{{ request.user.email }}</span>
+        </div>
+    </div>
+
+    <form method="POST" action="{% url 'logout' %}">
+        {% csrf_token %}
+        <button type="submit" class="settings-logout-button">
+            <span aria-hidden="true">↪</span> Sign out
+        </button>
+    </form>
+</dialog>
+
 {% block page_js %}{% endblock %}
+<script>
+    const settingsButton = document.getElementById('settings-button');
+    const settingsDialog = document.getElementById('settings-dialog');
+    const settingsClose = document.getElementById('settings-close');
+
+    settingsButton?.addEventListener('click', () => settingsDialog.showModal());
+    settingsClose?.addEventListener('click', () => settingsDialog.close());
+
+    settingsDialog?.addEventListener('click', (event) => {
+        if (event.target === settingsDialog) {
+            settingsDialog.close();
+        }
+    });
+</script>
 </body>
 </html>
