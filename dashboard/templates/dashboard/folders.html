@@ -12,6 +12,7 @@
                         <h2>Folders</h2>
                         <p>Browse your uploaded files, grouped by date.</p>
                     </div>
+                    <a href="{% url 'upload_file' %}" class="add-files-button">Add files</a>
                     {% if files %}
                         <div class="view-toggle">
                             <button type="button" id="listViewBtn" class="view-btn" title="List view" aria-label="List view" aria-pressed="true">☰</button>
@@ -53,49 +54,28 @@
                     {{ file.uploaded_at|date:"d M Y" }}
                 </div>
 
-                <div class="file-actions">
-
-                    <a href="{{ file.url }}"
-                       class="action-button view-action"
-                       target="_blank"
-                       title="View"
-                       aria-label="View {{ file.name }}">
-                        <svg class="action-icon" viewBox="0 0 24 24"
-                             fill="none" aria-hidden="true">
-                            <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
-                            <circle cx="12" cy="12" r="3" />
-                        </svg>
-                    </a>
-
-                    <form method="POST"
-                          action="{% url 'download_file' file.name %}">
-                        {% csrf_token %}
-                        <button type="submit"
-                                class="action-button download-action"
-                                title="Download"
-                                aria-label="Download {{ file.name }}">
-                            <svg class="action-icon" viewBox="0 0 24 24"
-                                 fill="none" aria-hidden="true">
-                                <path d="M12 3v12m0 0 5-5m-5 5-5-5M4 20h16" />
-                            </svg>
-                        </button>
-                    </form>
-
-                    <form method="POST"
-                          action="{% url 'delete_file' file.name %}"
-                          onsubmit="return confirm('Permanently delete this file?');">
-                        {% csrf_token %}
-                        <button type="submit"
-                                class="action-button delete-action"
-                                title="Delete"
-                                aria-label="Delete {{ file.name }}">
-                            <svg class="action-icon" viewBox="0 0 24 24"
-                                 fill="none" aria-hidden="true">
-                                <path d="M3 6h18m-2 0-.9 14H5.9L5 6m4 0V4h6v2m-5 4v6m4-6v6" />
-                            </svg>
-                        </button>
-                    </form>
-
+                <div class="file-menu">
+                    <button type="button"
+                            class="file-menu-button"
+                            aria-label="Actions for {{ file.name }}"
+                            aria-haspopup="menu"
+                            aria-expanded="false">⋮</button>
+                    <div class="file-menu-panel" role="menu" hidden>
+                        <a href="{{ file.url }}"
+                           target="_blank"
+                           role="menuitem"
+                           aria-label="Preview {{ file.name }}">Preview</a>
+                        <form method="POST" action="{% url 'download_file' file.name %}">
+                            {% csrf_token %}
+                            <button type="submit" role="menuitem">Download</button>
+                        </form>
+                        <form method="POST"
+                              action="{% url 'delete_file' file.name %}"
+                              onsubmit="return confirm('Permanently delete this file?');">
+                            {% csrf_token %}
+                            <button type="submit" role="menuitem" class="delete-menu-item">Delete</button>
+                        </form>
+                    </div>
                 </div>
 
             </div>

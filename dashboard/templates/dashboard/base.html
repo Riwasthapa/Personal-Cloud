@@ -8,7 +8,7 @@
     <title>{% block title %}Personal Cloud{% endblock %}</title>
 
     <link rel="icon" type="image/svg+xml" href="{% static 'dashboard/cloud-favicon.svg' %}">
-    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}?v=10">
+    <link rel="stylesheet" href="{% static 'dashboard/css/style.css' %}?v=11">
     {% block page_css %}{% endblock %}
 </head>
 <body>
@@ -117,6 +117,38 @@
     settingsDialog?.addEventListener('click', (event) => {
         if (event.target === settingsDialog) {
             settingsDialog.close();
+        }
+    });
+
+    document.querySelectorAll('.file-menu-button').forEach((button) => {
+        button.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const menu = button.nextElementSibling;
+            const isOpen = !menu.hidden;
+
+            document.querySelectorAll('.file-menu-panel').forEach((panel) => {
+                panel.hidden = true;
+                panel.previousElementSibling?.setAttribute('aria-expanded', 'false');
+            });
+
+            menu.hidden = isOpen;
+            button.setAttribute('aria-expanded', String(!isOpen));
+        });
+    });
+
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.file-menu-panel').forEach((panel) => {
+            panel.hidden = true;
+            panel.previousElementSibling?.setAttribute('aria-expanded', 'false');
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('.file-menu-panel').forEach((panel) => {
+                panel.hidden = true;
+                panel.previousElementSibling?.setAttribute('aria-expanded', 'false');
+            });
         }
     });
 </script>
