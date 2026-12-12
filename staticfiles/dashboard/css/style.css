@@ -488,11 +488,22 @@ button {
     flex: 0 0 38px;
     display: grid;
     place-items: center;
+    border: 0;
     border-radius: 50%;
     background: #eee8ff;
     color: #6338dc;
     font-size: 14px;
     font-weight: 700;
+    transition: 0.2s;
+}
+
+.topbar-avatar:hover {
+    background: #e4daff;
+}
+
+.topbar-avatar:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 3px;
 }
 
 .topbar-user-info {
@@ -708,8 +719,8 @@ button {
     align-items: center;
     justify-content: space-between;
     width: 100%;
-    padding: 18px 0 12px;
-    margin-top: 12px;
+    padding: 8px 0 6px;
+    margin-top: 4px;
     border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
@@ -740,8 +751,8 @@ button {
 }
 
 .file-row {
-    min-height: 83px;
-    padding: 15px 22px;
+    min-height: 68px;
+    padding: 8px 22px;
     display: flex;
     align-items: center;
     gap: 17px;
@@ -807,6 +818,7 @@ button {
     width: 43px;
     height: 43px;
     flex-shrink: 0;
+    overflow: hidden;
     background: #f0efff;
     border-radius: 11px;
     display: grid;
@@ -822,6 +834,7 @@ button {
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
 }
 
 .pdf-icon {

@@ -63,9 +63,9 @@
         <header class="topbar">
             <div class="topbar-right">
                 <div class="topbar-user">
-                    <div class="topbar-avatar" aria-hidden="true">
+                    <button class="topbar-avatar" id="settings-button" type="button" aria-label="Open settings" title="Settings" aria-haspopup="dialog">
                         {{ request.user.first_name|first|upper|default:"U" }}
-                    </div>
+                    </button>
                     <div class="topbar-user-info">
                         <span class="topbar-user-name">
                             {{ request.user.get_full_name|default:request.user.email }}
@@ -74,12 +74,6 @@
                     </div>
                 </div>
 
-                <div class="topbar-divider" aria-hidden="true"></div>
-
-                <div class="topbar-actions">
-                    <button class="topbar-action" type="button" aria-label="About Personal Cloud" title="About">?</button>
-                    <button class="topbar-action" id="settings-button" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog">⚙</button>
-                </div>
             </div>
         </header>
 
