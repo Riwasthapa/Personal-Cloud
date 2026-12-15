@@ -719,7 +719,6 @@ button {
     width: 100%;
     padding: 8px 0 6px;
     margin-top: 4px;
-    border-bottom: 1px solid var(--border-color, #e5e7eb);
 }
 
 .date-heading:first-child {
@@ -758,14 +757,9 @@ button {
     align-items: center;
     column-gap: 17px;
     border: 0;
-    border-bottom: 1px solid var(--border);
     border-radius: 0;
     background: transparent;
     transition: background 0.2s;
-}
-
-.file-row:last-child {
-    border-bottom: 0;
 }
 
 .file-row:hover {
