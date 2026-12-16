@@ -45,6 +45,7 @@ INSTALLED_APPS = [
 
     'dashboard',
     'accounts',
+    'tailscale_integration',
     'storage',
 ]
 AUTH_USER_MODEL = 'accounts.User'
