@@ -781,13 +781,9 @@ button {
     min-height: 220px;
     padding: 16px;
     display: block;
-    border: 1px solid var(--border);
+    border: 0;
     border-radius: 13px;
     background: var(--surface);
-}
-
-.grid-view .file-row:last-child {
-    border-bottom: 1px solid var(--border);
 }
 
 .grid-view .file-icon {
