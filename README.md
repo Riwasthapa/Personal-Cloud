@@ -144,3 +144,11 @@ Under active development.
 - Remote persistent storage
 - Production deployment
 - and maybe a tailscale independent architecture
+
+
+1. User logs into Personal Cloud.
+2. User selects Add Device.
+3. Django requests a single-use authentication key from Tailscale.
+4. The installed Tailscale client uses that key to join the user's network.
+5. Django records the device ID and associates it with the authenticated user.
+6. The device can securely communicate with the Redmi server.
