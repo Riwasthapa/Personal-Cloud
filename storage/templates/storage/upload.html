@@ -55,6 +55,8 @@
                         </button>
                     </form>
 
+                    <p class="upload-status" id="upload-status" role="alert" hidden></p>
+
                     <div class="upload-note">
                         <span>🔒</span>
                         Your files are associated with your personal account.
@@ -66,4 +68,91 @@
                 </footer>
             </div>
         </section>
+
+        <dialog class="replace-dialog" id="replace-dialog" aria-labelledby="replace-title">
+            <h2 id="replace-title">Files already exist</h2>
+            <p>These names are already in your cloud. Delete the existing files and upload the new ones?</p>
+            <ul id="conflict-file-list"></ul>
+            <div class="replace-dialog-actions">
+                <button type="button" class="cancel-replace-button" id="cancel-replace">
+                    Cancel
+                </button>
+                <button type="button" class="confirm-replace-button" id="confirm-replace">
+                    Delete existing and upload
+                </button>
+            </div>
+        </dialog>
+{% endblock %}
+
+{% block page_js %}
+    <script>
+        const uploadForm = document.querySelector('.upload-form');
+        const replaceDialog = document.getElementById('replace-dialog');
+        const conflictFileList = document.getElementById('conflict-file-list');
+        const uploadStatus = document.getElementById('upload-status');
+        const confirmReplaceButton = document.getElementById('confirm-replace');
+        const cancelReplaceButton = document.getElementById('cancel-replace');
+        const uploadButton = uploadForm.querySelector('.submit-button');
+        let pendingUpload;
+        let confirmationToken;
+
+        async function sendUpload(data) {
+            uploadStatus.hidden = true;
+            uploadButton.disabled = true;
+
+            try {
+                const response = await fetch(uploadForm.action || window.location.href, {
+                    method: 'POST',
+                    body: data,
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                    credentials: 'same-origin'
+                });
+                const result = await response.json();
+
+                if (response.status === 409 && result.conflicts) {
+                    confirmationToken = result.confirmation_token;
+                    conflictFileList.replaceChildren();
+                    result.conflicts.forEach((name) => {
+                        const item = document.createElement('li');
+                        item.textContent = name;
+                        conflictFileList.appendChild(item);
+                    });
+                    replaceDialog.showModal();
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Upload failed. Please try again.');
+                }
+
+                window.location.assign(result.redirect_url);
+            } catch (error) {
+                uploadStatus.textContent = error.message;
+                uploadStatus.hidden = false;
+            } finally {
+                uploadButton.disabled = false;
+            }
+        }
+
+        uploadForm.addEventListener('submit', (event) => {
+            event.preventDefault();
+            pendingUpload = new FormData(uploadForm);
+            sendUpload(pendingUpload);
+        });
+
+        confirmReplaceButton.addEventListener('click', () => {
+            if (!pendingUpload || !confirmationToken) {
+                return;
+            }
+            pendingUpload.set('replace_confirmation', confirmationToken);
+            replaceDialog.close();
+            sendUpload(pendingUpload);
+        });
+
+        cancelReplaceButton.addEventListener('click', () => {
+            replaceDialog.close();
+            pendingUpload = null;
+            confirmationToken = null;
+        });
+    </script>
 {% endblock %}

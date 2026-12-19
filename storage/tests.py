@@ -70,6 +70,13 @@ class FileUploadTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
 
+    def test_upload_form_renders_replace_confirmation_dialog(self):
+        response = self.client.get(self.upload_url)
+
+        self.assertContains(response, 'id="replace-dialog"')
+        self.assertContains(response, "Files already exist")
+        self.assertContains(response, "Delete existing and upload")
+
     def test_uploads_multiple_files(self):
         response = self.client.post(
             self.upload_url,
@@ -112,10 +119,52 @@ class FileUploadTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "A file with that name already exists.")
+        self.assertContains(response, "existing.txt")
         self.assertFalse((Path(self.media_dir.name) / "new.txt").exists())
         self.assertEqual(
             (Path(self.media_dir.name) / "existing.txt").read_bytes(),
             b"existing",
+        )
+
+    def test_conflict_confirmation_replaces_existing_file_and_uploads_batch(self):
+        existing_path = Path(self.media_dir.name) / "existing.txt"
+        existing_path.write_bytes(b"old content")
+        upload_files = [
+            SimpleUploadedFile("new.txt", b"new file"),
+            SimpleUploadedFile("existing.txt", b"replacement"),
+        ]
+
+        conflict_response = self.client.post(
+            self.upload_url,
+            {"files": upload_files},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(conflict_response.status_code, 409)
+        conflict_data = conflict_response.json()
+        self.assertEqual(conflict_data["conflicts"], ["existing.txt"])
+        self.assertEqual(existing_path.read_bytes(), b"old content")
+        self.assertFalse((Path(self.media_dir.name) / "new.txt").exists())
+
+        upload_files = [
+            SimpleUploadedFile("new.txt", b"new file"),
+            SimpleUploadedFile("existing.txt", b"replacement"),
+        ]
+        upload_response = self.client.post(
+            self.upload_url,
+            {
+                "files": upload_files,
+                "replace_confirmation": conflict_data["confirmation_token"],
+            },
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+
+        self.assertEqual(upload_response.status_code, 200)
+        self.assertEqual(upload_response.json()["redirect_url"], reverse("home"))
+        self.assertEqual(existing_path.read_bytes(), b"replacement")
+        self.assertEqual(
+            (Path(self.media_dir.name) / "new.txt").read_bytes(),
+            b"new file",
         )
 
     def test_rejects_duplicate_names_within_batch(self):
@@ -130,5 +179,5 @@ class FileUploadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "A file with that name already exists.")
+        self.assertContains(response, "The selected files contain duplicate file names.")
         self.assertFalse((Path(self.media_dir.name) / "same.txt").exists())
