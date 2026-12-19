@@ -6,6 +6,8 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .forms import FileUploadForm
+
 
 class FileUploadTests(TestCase):
     def setUp(self):
@@ -30,10 +32,38 @@ class FileUploadTests(TestCase):
 
         self.assertContains(response, 'name="files"')
         self.assertContains(response, "multiple")
+        self.assertContains(
+            response,
+            'accept="image/*,video/*,application/*,text/*,audio/*"',
+        )
         self.assertContains(response, 'href="/storage/upload/" class="nav-link active"')
         self.assertContains(response, "Available storage")
         self.assertContains(response, "About Personal Cloud")
         self.assertContains(response, "Choose files to upload")
+
+    def test_file_form_accepts_500_files(self):
+        files = [
+            SimpleUploadedFile(f"file-{number}.txt", b"content")
+            for number in range(500)
+        ]
+
+        form = FileUploadForm(files={"files": files})
+
+        self.assertTrue(form.is_valid(), form.errors)
+
+    def test_file_form_rejects_more_than_500_files(self):
+        files = [
+            SimpleUploadedFile(f"file-{number}.txt", b"content")
+            for number in range(501)
+        ]
+
+        form = FileUploadForm(files={"files": files})
+
+        self.assertFalse(form.is_valid())
+        self.assertIn(
+            "You can upload a maximum of 500 files at a time.",
+            form.errors["files"],
+        )
 
     def test_dashboard_loads_for_signed_in_user(self):
         response = self.client.get(reverse("home"))
