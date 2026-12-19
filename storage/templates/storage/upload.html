@@ -55,6 +55,25 @@
                         </button>
                     </form>
 
+                    <div class="upload-progress"
+                         id="upload-progress"
+                         role="progressbar"
+                         aria-label="File upload progress"
+                         aria-valuemin="0"
+                         aria-valuemax="100"
+                         aria-valuenow="0"
+                         aria-valuetext="0 percent"
+                         hidden>
+                        <div class="upload-progress-ring">
+                            <svg viewBox="0 0 84 84" aria-hidden="true">
+                                <circle class="upload-progress-track" cx="42" cy="42" r="36"></circle>
+                                <circle class="upload-progress-value" id="upload-progress-value" cx="42" cy="42" r="36"></circle>
+                            </svg>
+                            <span id="upload-progress-percent">0%</span>
+                        </div>
+                        <p id="upload-progress-label">Uploading files...</p>
+                    </div>
+
                     <p class="upload-status" id="upload-status" role="alert" hidden></p>
 
                     <div class="upload-note">
@@ -90,26 +109,71 @@
         const replaceDialog = document.getElementById('replace-dialog');
         const conflictFileList = document.getElementById('conflict-file-list');
         const uploadStatus = document.getElementById('upload-status');
+        const uploadProgress = document.getElementById('upload-progress');
+        const uploadProgressValue = document.getElementById('upload-progress-value');
+        const uploadProgressPercent = document.getElementById('upload-progress-percent');
+        const uploadProgressLabel = document.getElementById('upload-progress-label');
         const confirmReplaceButton = document.getElementById('confirm-replace');
         const cancelReplaceButton = document.getElementById('cancel-replace');
         const uploadButton = uploadForm.querySelector('.submit-button');
+        const progressRingCircumference = 2 * Math.PI * 36;
         let pendingUpload;
         let confirmationToken;
 
-        async function sendUpload(data) {
+        function setUploadProgress(percent, label) {
+            const boundedPercent = Math.max(0, Math.min(100, percent));
+            uploadProgressValue.style.strokeDashoffset =
+                progressRingCircumference * (1 - boundedPercent / 100);
+            uploadProgressPercent.textContent = `${Math.round(boundedPercent)}%`;
+            uploadProgressLabel.textContent = label;
+            uploadProgress.setAttribute('aria-valuenow', String(Math.round(boundedPercent)));
+            uploadProgress.setAttribute(
+                'aria-valuetext',
+                `${Math.round(boundedPercent)} percent: ${label}`
+            );
+        }
+
+        function sendUpload(data) {
             uploadStatus.hidden = true;
+            uploadProgress.hidden = false;
+            uploadProgress.classList.remove('is-indeterminate');
+            setUploadProgress(0, 'Uploading files...');
             uploadButton.disabled = true;
 
-            try {
-                const response = await fetch(uploadForm.action || window.location.href, {
-                    method: 'POST',
-                    body: data,
-                    headers: { 'X-Requested-With': 'XMLHttpRequest' },
-                    credentials: 'same-origin'
-                });
-                const result = await response.json();
+            const request = new XMLHttpRequest();
+            request.open('POST', uploadForm.action || window.location.href);
+            request.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
 
-                if (response.status === 409 && result.conflicts) {
+            request.upload.addEventListener('progress', (event) => {
+                if (event.lengthComputable && event.total > 0) {
+                    setUploadProgress(
+                        (event.loaded / event.total) * 100,
+                        'Uploading files...'
+                    );
+                } else {
+                    uploadProgress.classList.add('is-indeterminate');
+                    uploadProgressLabel.textContent = 'Uploading files...';
+                }
+            });
+
+            request.upload.addEventListener('load', () => {
+                setUploadProgress(100, 'Finishing upload...');
+            });
+
+            request.addEventListener('load', () => {
+                let result;
+                try {
+                    result = JSON.parse(request.responseText);
+                } catch {
+                    uploadProgress.hidden = true;
+                    uploadStatus.textContent = 'Upload failed. Please try again.';
+                    uploadStatus.hidden = false;
+                    uploadButton.disabled = false;
+                    return;
+                }
+
+                if (request.status === 409 && result.conflicts) {
+                    uploadProgress.hidden = true;
                     confirmationToken = result.confirmation_token;
                     conflictFileList.replaceChildren();
                     result.conflicts.forEach((name) => {
@@ -118,20 +182,35 @@
                         conflictFileList.appendChild(item);
                     });
                     replaceDialog.showModal();
+                    uploadButton.disabled = false;
                     return;
                 }
 
-                if (!response.ok) {
-                    throw new Error(result.error || 'Upload failed. Please try again.');
+                if (request.status < 200 || request.status >= 300) {
+                    uploadProgress.hidden = true;
+                    uploadStatus.textContent =
+                        result.error || 'Upload failed. Please try again.';
+                    uploadStatus.hidden = false;
+                    uploadButton.disabled = false;
+                    return;
                 }
 
                 window.location.assign(result.redirect_url);
-            } catch (error) {
-                uploadStatus.textContent = error.message;
+            });
+
+            request.addEventListener('error', () => {
+                uploadProgress.hidden = true;
+                uploadStatus.textContent = 'Network error. Please try again.';
                 uploadStatus.hidden = false;
-            } finally {
                 uploadButton.disabled = false;
-            }
+            });
+
+            request.addEventListener('abort', () => {
+                uploadProgress.hidden = true;
+                uploadButton.disabled = false;
+            });
+
+            request.send(data);
         }
 
         uploadForm.addEventListener('submit', (event) => {
