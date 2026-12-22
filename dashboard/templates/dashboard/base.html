@@ -66,12 +66,12 @@
                     <button class="topbar-avatar" id="settings-button" type="button" aria-label="Open settings" title="Settings" aria-haspopup="dialog">
                         {{ request.user.first_name|first|upper|default:"U" }}
                     </button>
-                    <div class="topbar-user-info">
+                    <!-- <div class="topbar-user-info">
                         <span class="topbar-user-name">
                             {{ request.user.get_full_name|default:request.user.email }}
                         </span>
                         <span class="topbar-user-role">{{ request.user.email }}</span>
-                    </div>
+                    </div> -->
                 </div>
 
             </div>
