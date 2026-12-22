@@ -1,11 +1,15 @@
 
 from pathlib import Path
 from datetime import datetime
+import os
 import shutil
+import tempfile
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.http import FileResponse, Http404
+from django.core import signing
+from django.core.signing import BadSignature, SignatureExpired
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import render, redirect
 from django.views.decorators.http import require_POST
 from django.urls import reverse
@@ -52,6 +56,9 @@ def _upload_context(form):
 @login_required
 def upload_file(request):
     if request.method == "POST":
+        is_async_upload = (
+            request.headers.get("x-requested-with") == "XMLHttpRequest"
+        )
         form = FileUploadForm(request.POST, request.FILES)
 
         if form.is_valid():
@@ -64,21 +71,132 @@ def upload_file(request):
             ]
             names = [destination.name for _, destination in uploads]
 
-            if len(names) != len(set(names)) or any(
-                destination.exists() for _, destination in uploads
-            ):
-                form.add_error("files", "A file with that name already exists.")
+            if len(names) != len(set(names)):
+                message = "The selected files contain duplicate file names."
+                if is_async_upload:
+                    return JsonResponse({"error": message}, status=400)
+                form.add_error("files", message)
                 return render(
                     request,
                     "storage/upload.html",
                     _upload_context(form),
                 )
 
-            for uploaded, destination in uploads:
-                with destination.open("xb") as output:
-                    for chunk in uploaded.chunks():
-                        output.write(chunk)
+            existing_names = sorted(
+                destination.name
+                for _, destination in uploads
+                if destination.exists()
+            )
+            confirmation = request.POST.get("replace_confirmation")
 
+            if existing_names and not confirmation:
+                token = signing.dumps(
+                    {
+                        "user_id": request.user.pk,
+                        "names": existing_names,
+                    },
+                    salt="storage.upload_replace",
+                )
+                if is_async_upload:
+                    return JsonResponse(
+                        {
+                            "conflicts": existing_names,
+                            "confirmation_token": token,
+                        },
+                        status=409,
+                    )
+                form.add_error(
+                    "files",
+                    "A file with that name already exists. Conflicting file(s): "
+                    + ", ".join(existing_names),
+                )
+                return render(
+                    request,
+                    "storage/upload.html",
+                    _upload_context(form),
+                )
+
+            approved_names = set()
+            if confirmation:
+                try:
+                    approved = signing.loads(
+                        confirmation,
+                        salt="storage.upload_replace",
+                        max_age=600,
+                    )
+                except (BadSignature, SignatureExpired):
+                    message = "The confirmation expired. Please select your files again."
+                    if is_async_upload:
+                        return JsonResponse({"error": message}, status=400)
+                    form.add_error("files", message)
+                    return render(
+                        request,
+                        "storage/upload.html",
+                        _upload_context(form),
+                    )
+
+                if (
+                    approved.get("user_id") != request.user.pk
+                    or not set(existing_names).issubset(approved.get("names", []))
+                ):
+                    if is_async_upload:
+                        return JsonResponse(
+                            {
+                                "error": (
+                                    "The files changed while confirming. "
+                                    "Please try uploading again."
+                                )
+                            },
+                            status=409,
+                        )
+                    form.add_error(
+                        "files",
+                        "The files changed while confirming. Please try uploading again.",
+                    )
+                    return render(
+                        request,
+                        "storage/upload.html",
+                        _upload_context(form),
+                    )
+
+                approved_names = set(approved.get("names", []))
+                for _, destination in uploads:
+                    if destination.exists() and not destination.is_file():
+                        message = (
+                            f"{destination.name} cannot be replaced because it "
+                            "is not a file."
+                        )
+                        if is_async_upload:
+                            return JsonResponse({"error": message}, status=400)
+                        form.add_error("files", message)
+                        return render(
+                            request,
+                            "storage/upload.html",
+                            _upload_context(form),
+                        )
+
+            for uploaded, destination in uploads:
+                if destination.name in approved_names and destination.exists():
+                    staged_path = None
+                    try:
+                        with tempfile.NamedTemporaryFile(
+                            dir=folder,
+                            delete=False,
+                        ) as output:
+                            staged_path = Path(output.name)
+                            for chunk in uploaded.chunks():
+                                output.write(chunk)
+                        os.replace(staged_path, destination)
+                    finally:
+                        if staged_path and staged_path.exists():
+                            staged_path.unlink()
+                else:
+                    with destination.open("xb") as output:
+                        for chunk in uploaded.chunks():
+                            output.write(chunk)
+
+            if is_async_upload:
+                return JsonResponse({"redirect_url": reverse("home")})
             return redirect("home")
 
     else:
